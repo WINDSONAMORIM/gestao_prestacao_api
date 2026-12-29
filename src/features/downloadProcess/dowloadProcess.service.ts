@@ -33,7 +33,7 @@ export class DownloadProcessService {
   }  
 
   async fillOutWorksheet(file: Buffer): Promise<Table> {
-    const result = await xlxsParseJson<Record<String,string>>(file);
+    const result = await xlxsParseJson<Record<string,string>>(file);
     const data:Processo[] = result.data.map((row, index)=>{
       return this.mapExtrato(row, index)      
     }) 
