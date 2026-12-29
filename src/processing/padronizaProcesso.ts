@@ -43,14 +43,6 @@ export const padronizaProcesso = async (
       if (file.length > 1) {
         const merged = await pdfService.mergePdfs(certPath);
         await fs.writeFile(path.join(temp, "CNDs.pdf"),merged);
-        // const merged = await PDFDocument.create();
-
-        // for (const pdfPath of file) {
-        //   const bytes = await fs.readFile(path.join(certPath, pdfPath.name));
-        //   const pdf = await PDFDocument.load(bytes);
-        //   const pages = await merged.copyPages(pdf, pdf.getPageIndices());
-        //   pages.forEach((p) => merged.addPage(p));
-        // }
       }
     }
 

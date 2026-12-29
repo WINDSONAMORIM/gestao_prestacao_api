@@ -1,6 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import fs from "node:fs/promises";
 import path from "node:path";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 
 export class PdfService {
   async mergePdfs(dirPath: string): Promise<Uint8Array> {
@@ -21,7 +22,7 @@ export class PdfService {
     return await merged.save();
   }
 
-  async OCRPdf(outputDir: string): Promise<Buffer> {
+  async getProcessoPDF(outputDir: string): Promise<Buffer> {
     const files = await fs.readdir(outputDir);
     const pdfFiles = files.find((file) => file.endsWith(".pdf") && file.includes("Processo"));
     if (!pdfFiles) {
@@ -29,5 +30,25 @@ export class PdfService {
     }
     const pdfPath = path.join(outputDir,pdfFiles)
     return await fs.readFile(pdfPath);
+  }
+
+  async extractTextFromPdf(buffer: Buffer): Promise<string[]> {
+    const texts: string[] = [];
+    const pdfObj = await pdfjsLib.getDocument({ 
+      data: new Uint8Array(buffer), 
+      verbosity: 0 
+    }).promise;
+    
+    for (let pageNum = 1; pageNum <= pdfObj.numPages; pageNum++) {
+      const page = await pdfObj.getPage(pageNum);
+      const textContent = await page.getTextContent();
+      const textItems = textContent.items
+      .map((item) => ("str" in item ? item.str : ""))
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+      texts.push(textItems);
+    }
+    return texts;
   }
 }

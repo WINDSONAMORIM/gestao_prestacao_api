@@ -3,7 +3,6 @@ import { XmlService } from "../../shared/xml/xml.service.js";
 import { PATTERN_PEDIDO } from "../../shared/xml/patterns/pedido.patterns.js";
 import { PATTERN_CONTRATO } from "../../shared/xml/patterns/contrato.patterns.js";
 import { PdfService } from "../../shared/pdf/pdf.service.js";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PATTERN_COMPROVANTE } from "../../shared/pdf/patterns/comprovante.patterns.js";
 import { PATTERN_SOLICITACAO } from "../../shared/pdf/patterns/solicitacao.patterns.js";
 import { PATTERN_PEDIDO_SMARKETS } from "../../shared/pdf/patterns/pedido.patterns.js";
@@ -92,24 +91,14 @@ export class ValidaProcessoService {
 
     try {
       const pdfService = new PdfService();
-      const pdfBytes = await pdfService.OCRPdf(outputDir);
-      const pdfObj = await pdfjsLib.getDocument({
-        data: new Uint8Array(pdfBytes),
-        verbosity: 0,
-      }).promise;
+      const pdfBytes = await pdfService.getProcessoPDF(outputDir);
+      const pdfTexts = await pdfService.extractTextFromPdf(pdfBytes);
 
       console.log("Verificação em PDF");
       console.log("---------------------------------------");
       console.log("Verificando padrão Pedido Solicitação");
       const pedidosSolicitacao: string[] = [];
-      for (let pageNum = 1; pageNum <= pdfObj.numPages; pageNum++) {
-        const page = await pdfObj.getPage(pageNum);
-        const contentPages = await page.getTextContent();
-        const texto = contentPages.items
-          .map((item: any) => item.str)
-          .join(" ")
-          .replace(/\s+/g, " ");
-
+      for (const texto of pdfTexts) {
         for (const pattern of PATTERN_SOLICITACAO) {
           const pedidoSolicitacaoMatch = texto.match(pattern);
           if (pedidoSolicitacaoMatch) {
@@ -125,15 +114,11 @@ export class ValidaProcessoService {
           }
         }
       }
+
       console.log("Verificando padrão Cotacao");
       const cotacoes: string[] = [];
-      for (let pageNum = 1; pageNum <= pdfObj.numPages; pageNum++) {
-        const page = await pdfObj.getPage(pageNum);
-        const contentPages = await page.getTextContent();
-        const texto = contentPages.items
-          .map((item: any) => item.str)
-          .join(" ")
-          .replace(/\s+/g, " ");
+
+      for (const texto of pdfTexts) {
           for (const pattern of PATTERN_COTACAO) {
             const cotacaoMatch = texto.match(pattern);
             if (cotacaoMatch) {
@@ -146,20 +131,11 @@ export class ValidaProcessoService {
           }
         }
 
-
-
       console.log("---------------------------------------");
       console.log("Verificando padrão Pedido Smarkets");
       const pedidosSmarkets = [];
 
-      for (let pageNum = 1; pageNum <= pdfObj.numPages; pageNum++) {
-        const page = await pdfObj.getPage(pageNum);
-        const contentPages = await page.getTextContent();
-        const texto = contentPages.items
-          .map((item: any) => item.str)
-          .join(" ")
-          .replace(/\s+/g, " ");
-
+      for (const texto of pdfTexts) {
         for (const pattern of PATTERN_PEDIDO_SMARKETS) {
           const matches = texto.matchAll(pattern);
           for (const match of matches) {
@@ -174,16 +150,10 @@ export class ValidaProcessoService {
         pedidosUnicos.map((p) => p),
       );
       console.log("---------------------------------------");
-      const pageComp = await pdfObj.getPage(1);
-      console.log("Verificando Valor Comprovante");
-      const content = await pageComp.getTextContent();
-      const textoComp = content.items
-        .map((item: any) => item.str)
-        .join(" ")
-        .replace(/\s+/g, " ");
 
       for (const pattern of PATTERN_COMPROVANTE) {
-        const valorPagoMatch = textoComp.match(pattern);
+
+        const valorPagoMatch = pdfTexts[0].match(pattern);
         if (valorPagoMatch) {
           console.log("Valor pago match", valorPagoMatch[1]);
           pdf.valorComp = parseFloat(valorPagoMatch[1].replace(".", "").replace(",", "."));
