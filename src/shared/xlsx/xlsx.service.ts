@@ -17,8 +17,8 @@ export const xlxsParseJson = async <T> (
     defval:"",
   });
 
-  const headers = jsonData[0].map((h) => h.trim());
-  const dataRows = jsonData.slice(1).filter((row)=>row.some((cell)=> String(cell ?? "").trim() !== ""));
+  const headers = jsonData[2].map((h) => h.trim());
+  const dataRows = jsonData.slice(3).filter((row)=>row.some((cell)=> String(cell ?? "").trim() !== ""));
 
   const data = dataRows.map((row) =>
     headers.reduce((acc, header, index) => {

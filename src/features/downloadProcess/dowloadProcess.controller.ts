@@ -6,7 +6,9 @@ export class DownloadProcessController {
 
   async fillOutWorksheet(file: Buffer): Promise<Table> {
     const result = await this.service.fillOutWorksheet(file);
-    return result;
+    return {headers:result.headers,
+      data:result.data
+    };
   }
 
   async downloaderProcesses(processos: Processo, token:string){

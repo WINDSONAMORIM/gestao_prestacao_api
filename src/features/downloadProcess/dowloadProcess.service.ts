@@ -20,9 +20,24 @@ const validaProcessoService = new ValidaProcessoService();
 export class DownloadProcessService {
   constructor() { }
 
+  mapExtrato(row: Record<string, string>, index: number): Processo {
+    console.log("mapExtrato")
+    const id = row["Nº Processo MyFlux"];
+    console.log("Nº Processo MyFlux: ",id)
+    const result = {
+      Seq: String(index + 1).padStart(2, "0"),
+      Id: String(id ?? "").trim() || "-",
+    }
+    console.log("mapExtrato: ",result)
+    return result
+  }  
+
   async fillOutWorksheet(file: Buffer): Promise<Table> {
-    const result = await xlxsParseJson<Processo>(file);
-    return result;
+    const result = await xlxsParseJson<Record<String,string>>(file);
+    const data:Processo[] = result.data.map((row, index)=>{
+      return this.mapExtrato(row, index)      
+    }) 
+    return {headers:["Seq", "Id"],data};
   }
 
   async downloaderProcesses(processo: Processo, token: string,): Promise<string> {
@@ -46,6 +61,7 @@ export class DownloadProcessService {
         const valida = await validaProcessoService.validaProcesso(
           result.toString("base64")
         );
+        
         console.log("valida: ", valida)
         eventDowloader(processo.Id, undefined, valida.validaPedido, valida.validaValor);
 
